@@ -19,9 +19,7 @@ const createDotIcon = (color, label) =>
       text-shadow:1px 1px 2px #000, -1px -1px 2px #000;
       white-space:nowrap;
       transform:translate(-30%, 2px);
-    ">${label}</div>` : ''}`,
-    iconSize:,
-    iconAnchor:,
+    ">${label}</div>` : ''}`
   });
 
 function MapClickHandler({ onMapClick }) {
