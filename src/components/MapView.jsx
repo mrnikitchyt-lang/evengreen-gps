@@ -1,7 +1,6 @@
 import { MapContainer, Marker, Popup, Polyline, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 
-// Створюємо кольорові круглі іконки для гравців та точок
 const createDotIcon = (color, label) =>
   L.divIcon({
     className: 'custom-map-icon',
@@ -25,7 +24,6 @@ const createDotIcon = (color, label) =>
     iconAnchor:,
   });
 
-// Компонент для відстеження кліків по карті
 function MapClickHandler({ onMapClick }) {
   useMapEvents({
     click(e) {
@@ -37,12 +35,11 @@ function MapClickHandler({ onMapClick }) {
   return null;
 }
 
-export default function MapView({ players, locations, onMapClick, selectedTarget, onSelectTarget }) {
-  // Генеруємо координатну сітку світу (від -5000 до +5000 з кроком 500 блоків)
+export default function MapView({ players, locations, onMapClick, onSelectTarget }) {
   const gridLines = [];
   for (let i = -5000; i <= 5000; i += 500) {
-    gridLines.push([[-5000, i], [5000, i]]); // Вертикальні лінії (X)
-    gridLines.push([[i, -5000], [i, 5000]]); // Горизонтальні лінії (Z)
+    gridLines.push([[-5000, i], [5000, i]]);
+    gridLines.push([[i, -5000], [i, 5000]]);
   }
 
   return (
@@ -54,7 +51,6 @@ export default function MapView({ players, locations, onMapClick, selectedTarget
       crs={L.CRS.Simple}
       style={{ height: '100%', width: '100%', background: '#16181d' }}
     >
-      {/* Координатна сітка (крок 500 блоків) */}
       {gridLines.map((line, idx) => (
         <Polyline
           key={idx}
@@ -63,13 +59,11 @@ export default function MapView({ players, locations, onMapClick, selectedTarget
         />
       ))}
 
-      {/* Головні осі X=0 та Z=0 */}
       <Polyline positions={[[-5000, 0], [5000, 0]]} pathOptions={{ color: '#3b4252', weight: 2 }} />
       <Polyline positions={[[0, -5000], [0, 5000]]} pathOptions={{ color: '#3b4252', weight: 2 }} />
 
       <MapClickHandler onMapClick={onMapClick} />
 
-      {/* Публічні точки та станції метро з Supabase */}
       {locations.map((loc) => (
         <Marker
           key={loc.id}
@@ -91,7 +85,6 @@ export default function MapView({ players, locations, onMapClick, selectedTarget
         </Marker>
       ))}
 
-      {/* Живі гравці на карті */}
       {players.map((p) => (
         <Marker
           key={p.uuid}
