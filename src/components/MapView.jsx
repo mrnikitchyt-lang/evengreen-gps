@@ -2,26 +2,30 @@ import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, Polyline, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
-const createDotIcon = (color, label) =>
+const createPinIcon = (color, label, isPlayer = false) =>
   L.divIcon({
     className: '',
-    html: `<div style="
-      background:${color};
-      width:14px;
-      height:14px;
-      border-radius:50%;
-      border:2px solid #fff;
-      box-shadow:0 0 6px #000;
-      transform:translate(-7px, -7px);
-    "></div>
-    ${label ? `<div style="
-      color:#fff;
-      font-size:11px;
-      font-weight:bold;
-      text-shadow:1px 1px 2px #000, -1px -1px 2px #000;
-      white-space:nowrap;
-      transform:translate(-30%, -4px);
-    ">${label}</div>` : ''}`
+    html: `<div style="position:relative; display:flex; flex-direction:column; align-items:center; transform:translate(-50%, -50%);">
+      <div style="
+        background:${color};
+        width:${isPlayer ? '16px' : '14px'};
+        height:${isPlayer ? '16px' : '14px'};
+        border-radius:50%;
+        border:2.5px solid #fff;
+        box-shadow:0 2px 6px rgba(0,0,0,0.8);
+      "></div>
+      ${label ? `<div style="
+        margin-top:3px;
+        background:rgba(15, 23, 42, 0.85);
+        color:#fff;
+        padding:2px 6px;
+        border-radius:6px;
+        font-size:11px;
+        font-weight:600;
+        white-space:nowrap;
+        border:1px solid rgba(255,255,255,0.15);
+      ">${label}</div>` : ''}
+    </div>`
   });
 
 function MapClickHandler({ onMapClick }) {
@@ -35,11 +39,11 @@ function MapClickHandler({ onMapClick }) {
   return null;
 }
 
-function FlyToTarget({ flyCoords }) {
+function CameraController({ flyCoords }) {
   const map = useMap();
   useEffect(() => {
     if (flyCoords) {
-      map.flyTo([-flyCoords.z, flyCoords.x], 0, { duration: 1.2 });
+      map.flyTo([-flyCoords.z, flyCoords.x], 0, { duration: 1 });
     }
   }, [flyCoords, map]);
   return null;
@@ -48,8 +52,6 @@ function FlyToTarget({ flyCoords }) {
 export default function MapView({
   players,
   locations,
-  nodes,
-  edges,
   clickedCoords,
   flyCoords,
   onMapClick,
@@ -61,65 +63,52 @@ export default function MapView({
     gridLines.push([[i, -5000], [i, 5000]]);
   }
 
-  // Словник вузлів для швидкого малювання ліній доріг
-  const nodeMap = {};
-  nodes.forEach((n) => { nodeMap[n.id] = n; });
-
   return (
     <MapContainer
       center={[0, 0]}
       zoom={-2}
       minZoom={-4}
       maxZoom={4}
+      zoomControl={false}
       crs={L.CRS.Simple}
-      style={{ height: '100%', width: '100%', background: '#16181d' }}
+      style={{ height: '100%', width: '100%', background: '#11141a' }}
     >
       {gridLines.map((line, idx) => (
-        <Polyline key={idx} positions={line} pathOptions={{ color: '#2a2e38', weight: 1 }} />
+        <Polyline key={idx} positions={line} pathOptions={{ color: '#1e2430', weight: 1 }} />
       ))}
 
-      <Polyline positions={[[-5000, 0], [5000, 0]]} pathOptions={{ color: '#3b4252', weight: 2 }} />
-      <Polyline positions={[[0, -5000], [0, 5000]]} pathOptions={{ color: '#3b4252', weight: 2 }} />
+      <Polyline positions={[[-5000, 0], [5000, 0]]} pathOptions={{ color: '#2e3748', weight: 2 }} />
+      <Polyline positions={[[0, -5000], [0, 5000]]} pathOptions={{ color: '#2e3748', weight: 2 }} />
 
       <MapClickHandler onMapClick={onMapClick} />
-      <FlyToTarget flyCoords={flyCoords} />
+      <CameraController flyCoords={flyCoords} />
 
-      {/* Лінії доріг та метро з бази даних */}
-      {edges.map((edge) => {
-        const from = nodeMap[edge.from_node];
-        const to = nodeMap[edge.to_node];
-        if (!from || !to) return null;
-        const color = edge.transport_type === 'metro' ? '#38bdf8' : edge.transport_type === 'ice_boat' ? '#818cf8' : '#a3a3a3';
-        return (
-          <Polyline
-            key={edge.id}
-            positions={[[-from.z, from.x], [-to.z, to.x]]}
-            pathOptions={{ color, weight: edge.transport_type === 'metro' ? 4 : 2 }}
-          />
-        );
-      })}
-
-      {/* Мітка кліку по карті */}
+      {/* Червона мітка при кліку по карті */}
       {clickedCoords && (
-        <Marker position={[-clickedCoords.z, clickedCoords.x]} icon={createDotIcon('#ef4444', `${clickedCoords.x}, ${clickedCoords.z}`)} />
+        <Marker
+          position={[-clickedCoords.z, clickedCoords.x]}
+          icon={createPinIcon('#ef4444', `X: ${clickedCoords.x}, Z: ${clickedCoords.z}`)}
+        />
       )}
 
-      {/* Міста та станції метро */}
+      {/* Збережені місця та станції метро */}
       {locations.map((loc) => (
         <Marker
           key={loc.id}
           position={[-loc.z, loc.x]}
-          icon={createDotIcon(loc.type === 'metro' ? '#38bdf8' : '#f59e0b', loc.name)}
+          icon={createPinIcon(loc.type === 'metro' ? '#38bdf8' : '#f59e0b', loc.name)}
         >
           <Popup>
-            <div style={{ color: '#111' }}>
-              <strong>{loc.name}</strong> ({loc.type === 'metro' ? 'Метро' : 'Місто'})<br />
-              X: {Math.round(loc.x)}, Z: {Math.round(loc.z)}<br />
+            <div style={{ color: '#111', minWidth: '140px' }}>
+              <div style={{ fontWeight: 'bold', fontSize: '14px' }}>{loc.name}</div>
+              <div style={{ fontSize: '12px', color: '#555', margin: '4px 0' }}>
+                {loc.type === 'metro' ? '🚇 Станція метро' : '🏙️ Локація'} • X: {Math.round(loc.x)}, Z: {Math.round(loc.z)}
+              </div>
               <button
                 onClick={() => onSelectTarget({ name: loc.name, x: loc.x, z: loc.z })}
-                style={{ marginTop: '6px', padding: '4px 8px' }}
+                style={{ width: '100%', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px', fontWeight: 'bold' }}
               >
-                Обрати ціллю
+                Маршрут сюди
               </button>
             </div>
           </Popup>
@@ -131,17 +120,19 @@ export default function MapView({
         <Marker
           key={p.uuid}
           position={[-p.position.z, p.position.x]}
-          icon={createDotIcon('#4ade80', p.name)}
+          icon={createPinIcon('#22c55e', p.name, true)}
         >
           <Popup>
-            <div style={{ color: '#111' }}>
-              <strong>{p.name}</strong><br />
-              X: {Math.round(p.position.x)}, Z: {Math.round(p.position.z)}<br />
+            <div style={{ color: '#111', minWidth: '140px' }}>
+              <div style={{ fontWeight: 'bold', fontSize: '14px' }}>🟢 {p.name}</div>
+              <div style={{ fontSize: '12px', color: '#555', margin: '4px 0' }}>
+                X: {Math.round(p.position.x)}, Y: {Math.round(p.position.y)}, Z: {Math.round(p.position.z)}
+              </div>
               <button
                 onClick={() => onSelectTarget({ name: p.name, x: p.position.x, z: p.position.z })}
-                style={{ marginTop: '6px', padding: '4px 8px' }}
+                style={{ width: '100%', background: '#16a34a', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px', fontWeight: 'bold' }}
               >
-                Стежити за гравцем
+                Стежити / Ціль
               </button>
             </div>
           </Popup>
